@@ -121,7 +121,7 @@ Only images with an aspect ratio of 1.3 or wider (roughly 4:3 and up) are accept
 
 ### Major Artists Only
 
-When `major_artists_only: true` (the default), only works by ~130 well-known artists are accepted. The list spans Impressionism, Dutch Masters, Renaissance, Romanticism, Hudson River School, Japanese art, Modern, Indian art, and others.
+When `major_artists_only: true` (the default), only works by ~170 well-known artists are accepted. The list spans Impressionism, Dutch Masters, Renaissance, Romanticism, Hudson River School, Japanese art, Modern, Indian art, and others.
 
 ### Painting Filter
 
