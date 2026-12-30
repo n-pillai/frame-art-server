@@ -66,6 +66,38 @@ def main():
     check("Met URL -> None (generic naming applies)",
           aic_cache_filename("https://images.metmuseum.org/CRDImages/ep/original/DT2165.jpg") is None)
 
+    print("\nMet search — v1.1, with filters spelled the way the API honours them:")
+    from art_sources import MET_SEARCH, met_search_params
+    from batch_build import find_empty_sources
+    params = met_search_params("Claude Monet", department_id=11)
+    check("search uses v1.1 (v1 is 410 Gone)", MET_SEARCH.endswith("/v1.1/search"), MET_SEARCH)
+    check("hasImages is a lowercase string", params["hasImages"] == "true", str(params))
+    check("department filter is departmentId, not departmentIds",
+          params.get("departmentId") == 11 and "departmentIds" not in params, str(params))
+    check("asks for the full page, not the default 100", params["limit"] == 500, str(params))
+    check("no department -> no filter", "departmentId" not in met_search_params("x"))
+
+    import art_sources
+    from unittest import mock
+
+    def met_replies(*pages):
+        replies = [mock.Mock(json=mock.Mock(return_value={"objectIDs": ids})) for ids in pages]
+        with mock.patch.object(art_sources._art_session, "get", side_effect=replies) as get, \
+                mock.patch.object(art_sources.time, "sleep"):
+            return art_sources.search_met("x"), get.call_count
+
+    check("a false empty answer is retried", met_replies(None, [1, 2]) == ([1, 2], 2))
+    check("a real empty search gives up after the retries",
+          met_replies(None, None, None) == ([], 3))
+
+    print("\nempty sources — an enabled source with no candidates is named:")
+    srcs = {"met_museum": {"enabled": True}, "art_institute_chicago": {"enabled": True},
+            "cleveland_museum": {"enabled": False}, "rijksmuseum": {"enabled": False}}
+    check("dead source reported, disabled ones not",
+          find_empty_sources(srcs, [{"_source": "aic"}]) == ["met_museum"])
+    check("all contributing -> nothing reported",
+          find_empty_sources(srcs, [{"_source": "aic"}, {"_source": "met"}]) == [])
+
     print("\noutbound identity — every request identifies us, contact is reachable:")
     import re
     from pathlib import Path

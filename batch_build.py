@@ -622,7 +622,7 @@ def gather_met_object_ids(queries: list[str], per_query: int = 100, max_ids: int
             if _budget_reached():
                 break
             logger.info(f"Searching Met (dept {dept}): '{query}'...")
-            ids = search_met(query, public_domain_only=True, department_id=dept)
+            ids = search_met(query, department_id=dept)
             if ids:
                 all_ids.update(ids)
                 logger.info(f"  -> {len(ids)} IDs from dept {dept} (total: {len(all_ids)})")
@@ -636,7 +636,7 @@ def gather_met_object_ids(queries: list[str], per_query: int = 100, max_ids: int
                 logger.info(f"Met budget reached ({len(all_ids)} IDs), stopping search")
                 break
             logger.info(f"Searching Met (all depts): '{query}'...")
-            ids = search_met(query, public_domain_only=True)
+            ids = search_met(query)
             if ids:
                 all_ids.update(ids)
                 logger.info(f"  -> {len(ids)} IDs from all depts (total: {len(all_ids)})")
@@ -960,6 +960,33 @@ def gather_wikimedia_artworks(
     return all_artworks
 
 
+# config.yaml source key -> (pool "_source" tag, enabled when unspecified)
+_POOL_SOURCES = {
+    "met_museum": ("met", True),
+    "art_institute_chicago": ("aic", True),
+    "cleveland_museum": ("cma", True),
+    "rijksmuseum": ("rijks", True),
+    "wikimedia_commons": ("wikimedia", False),
+    "local": ("local", False),
+}
+
+
+def find_empty_sources(sources: dict, artwork_pool: list[dict]) -> list[str]:
+    """Names of enabled sources that contributed no candidates at all."""
+    seen = {item["_source"] for item in artwork_pool}
+    return [
+        name for name, (tag, default) in _POOL_SOURCES.items()
+        if sources.get(name, {}).get("enabled", default) and tag not in seen
+    ]
+
+
+def warn_empty_sources(names: list[str]):
+    """A dead source only shrinks the batch, so say so where it will be seen."""
+    if names:
+        logger.warning(f"NO RESULTS from: {', '.join(names)}. The batch was built without "
+                       f"them; see the errors above, the museum's API may have changed.")
+
+
 def prune_cache(cache_dir: str, max_cached: int):
     """Delete the oldest cached downloads (by mtime) beyond max_cached files."""
     cache = Path(cache_dir)
@@ -1113,6 +1140,8 @@ def run_batch(
         local_artworks = gather_local_artworks(local_config.get("path", "./my_art"))
         artwork_pool.extend({"_source": "local", "_artwork": art} for art in local_artworks)
 
+    empty_sources = find_empty_sources(sources, artwork_pool)
+
     # ---- Theme keywords_any post-filter (non-Met candidates) ----
     # Met candidates are bare object IDs until resolved, so they are filtered
     # in the processing loop below; every other source's candidates already
@@ -1178,6 +1207,7 @@ def run_batch(
         for s, c in sorted(source_counts.items()):
             logger.info(f"  {s}: {c} candidates")
         logger.info(f"Output directory: {output_dir}")
+        warn_empty_sources(empty_sources)
         return
 
     # ---- Process artworks from the pool ----
@@ -1314,6 +1344,7 @@ def run_batch(
     logger.info(f"  Total on disk:   {len(os.listdir(output_dir))} images ready")
     logger.info("")
     logger.info("Tip: If yield is low, try 'major_artists_only: false' in config.yaml")
+    warn_empty_sources(empty_sources)
 
     # Prune the download cache to the configured limit
     storage = config.get("storage", {})

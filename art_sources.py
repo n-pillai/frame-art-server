@@ -258,27 +258,50 @@ def is_display_worthy(title: str) -> bool:
 # Met Museum API
 # ---------------------------------------------------------------------------
 MET_BASE = "https://collectionapi.metmuseum.org/public/collection/v1"
-MET_SEARCH = f"{MET_BASE}/search"
+# Search lives on v1.1; the Met retired /v1/search on 2026-10-01 (410 Gone).
+# Objects are still served from v1.
+MET_SEARCH = "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
+MET_SEARCH_LIMIT = 500  # the API's maximum page size; its default is only 100
+MET_EMPTY_RETRIES = 2
 MET_OBJECT = f"{MET_BASE}/objects"
 
 
-def search_met(query: str, public_domain_only: bool = True, department_id: int = None) -> list[int]:
-    """Search the Met and return a list of object IDs.
+def met_search_params(query: str, department_id: int = None) -> dict:
+    """Query parameters for one Met search.
+
+    The API ignores parameters it does not recognise instead of rejecting
+    them, so a misspelling silently widens the search. Two that matter:
+    booleans must be lowercase strings (requests would send True as "True"),
+    and the department filter is departmentId, singular.
+    """
+    params = {"q": query, "hasImages": "true", "limit": MET_SEARCH_LIMIT}
+    if department_id:
+        params["departmentId"] = department_id
+    return params
+
+
+def search_met(query: str, department_id: int = None) -> list[int]:
+    """Search the Met and return up to MET_SEARCH_LIMIT object IDs, best first.
+
+    Search has no public-domain filter; get_met_object() checks each record.
 
     department_id 11 = European Paintings, 21 = Modern Art — use these to
     avoid pulling back thousands of drawings, prints, and photographs.
     """
-    params = {"q": query, "hasImages": True}
-    if public_domain_only:
-        params["isPublicDomain"] = True
-    if department_id:
-        params["departmentIds"] = department_id
-
     try:
-        resp = _art_session.get(MET_SEARCH, params=params, timeout=15)
-        resp.raise_for_status()
-        data = resp.json()
-        object_ids = data.get("objectIDs") or []
+        # v1.1 sometimes stalls for ~8s and then answers 200 with total 0 for a
+        # query that has matches, so an empty answer is retried before it is
+        # believed. A genuinely empty search answers fast; retrying it is cheap.
+        for attempt in range(MET_EMPTY_RETRIES + 1):
+            resp = _art_session.get(
+                MET_SEARCH, params=met_search_params(query, department_id), timeout=15
+            )
+            resp.raise_for_status()
+            object_ids = resp.json().get("objectIDs") or []
+            if object_ids:
+                break
+            if attempt < MET_EMPTY_RETRIES:
+                time.sleep(1)
         logger.info(f"Met search '{query}': {len(object_ids)} results")
         return object_ids
     except Exception as e:
@@ -305,6 +328,9 @@ def get_met_object(object_id: int, max_retries: int = 3) -> Optional[dict]:
 
             resp.raise_for_status()
             obj = resp.json()
+
+            if not obj.get("isPublicDomain"):
+                return None
 
             image_url = obj.get("primaryImage", "")
             if not image_url:
