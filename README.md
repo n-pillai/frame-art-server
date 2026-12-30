@@ -102,6 +102,10 @@ python tv_upload.py --ip <tv-ip> --folder ./frame_tv_art --apply   # mat-free up
 
 `tv_delete.py` only ever targets user-uploaded content (USB imports, My Photos, and network uploads alike; anything else is excluded and reported), and because deletion is irreversible on the TV there is no undo file — `--apply` asks you to type the exact count, and every run writes a manifest of what was deleted (a receipt, not an undo). Recovery is re-uploading from the local output folder. Then re-enable the slideshow (step 3).
 
+### Troubleshooting: the batch is smaller than expected
+
+If a run ends with `NO RESULTS from: ...`, that museum returned nothing and the batch was built from the others. Usually its API is down or has changed: the errors earlier in `batch_build.log` say which. (The Met retired its old search address on 2026-10-01, so if the Met is the one missing, update to the latest version of this repo.)
+
 ### Troubleshooting: art is not rotating
 
 This tool has no rotation code by design — it builds a folder of images, and the TV's built-in Art Mode slideshow does the rotating. If the picture never changes, work through this on the TV:
