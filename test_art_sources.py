@@ -92,7 +92,7 @@ def main():
 
     print("\nempty sources — an enabled source with no candidates is named:")
     srcs = {"met_museum": {"enabled": True}, "art_institute_chicago": {"enabled": True},
-            "cleveland_museum": {"enabled": False}, "rijksmuseum": {"enabled": False}}
+            "cleveland_museum": {"enabled": False}}
     check("dead source reported, disabled ones not",
           find_empty_sources(srcs, [{"_source": "aic"}]) == ["met_museum"])
     check("all contributing -> nothing reported",

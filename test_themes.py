@@ -50,7 +50,6 @@ BASE_SOURCES = {
     "wikimedia_commons": {"enabled": True,
                           "categories": ["Paintings_in_the_Hermitage"],
                           "queries": ["Turner landscape painting"]},
-    "rijksmuseum": {"enabled": False, "queries": ["Vermeer"]},
     "local": {"enabled": True, "path": "./my_art"},
 }
 
@@ -94,8 +93,7 @@ def main():
           resolved["max_per_artist"] == 4
           and resolved["featured_artists"] == BASE_SOURCES["featured_artists"])
     check("non-themeable sources untouched",
-          resolved["rijksmuseum"] == BASE_SOURCES["rijksmuseum"]
-          and resolved["local"] == BASE_SOURCES["local"])
+          resolved["local"] == BASE_SOURCES["local"])
     check("other per-source keys survive the swap",
           resolved["met_museum"]["public_domain_only"] is True)
     check("input sources dict not mutated",
@@ -165,9 +163,8 @@ def main():
     artisted, keywords, exempt = resolve_batch_inputs(CONFIG, artist="Claude Monet")
     check("artist becomes the exempt name", exempt == "claude monet")
     check("no keywords in artist mode", keywords is None)
-    check("unnamed sources disabled in artist mode",
-          artisted["art_sources"]["rijksmuseum"]["enabled"] is False
-          or artisted["art_sources"]["met_museum"]["queries"] == ["Claude Monet"])
+    check("artist queries reach the resolved config",
+          artisted["art_sources"]["met_museum"]["queries"] == ["Claude Monet"])
     try:
         resolve_batch_inputs(CONFIG, theme_name="dutch", artist="Claude Monet")
         check("theme+artist rejected", False)
