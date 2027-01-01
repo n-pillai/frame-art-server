@@ -78,17 +78,6 @@ art_sources:
       - "Isaac Levitan"
     public_domain_only: true
 
-  rijksmuseum:
-    enabled: false   # Linked Data API doesn't support search; Rijks paintings available via Wikimedia
-    queries:
-      - "Vermeer"
-      - "Rembrandt"
-      - "Ruisdael"
-      - "Hobbema"
-      - "Cuyp"
-    types:
-      - "painting"
-
   art_institute_chicago:
     enabled: true
     queries:

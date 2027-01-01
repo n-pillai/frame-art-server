@@ -39,8 +39,6 @@ from art_sources import (
     get_met_object,
     search_aic,
     search_cma,
-    search_rijksmuseum,
-    resolve_rijks_object,
     search_wikimedia_commons,
     is_landscape_enough,
     is_major_artist,
@@ -131,9 +129,9 @@ def configure_logging(
 # each source interprets a bare string differently, so free-text passthrough
 # would be unpredictable per source (build-plan decision 5).
 
-# The four keyless sources a theme may re-parameterize. Rijksmuseum and the
-# local folder are deliberately not themeable: Rijks search is disabled, and
-# the local folder is the user's own explicit choice, not a search input.
+# The four keyless sources a theme may re-parameterize. The local folder is
+# deliberately not themeable: it is the user's own explicit choice, not a
+# search input.
 THEMEABLE_SOURCES = (
     "met_museum",
     "art_institute_chicago",
@@ -874,36 +872,6 @@ def gather_cma_artworks(queries: list[str], per_query: int = 50) -> list[dict]:
     return all_artworks
 
 
-def gather_rijks_artworks(queries: list[str], types: list[str] = None, per_query: int = 20) -> list[dict]:
-    """
-    Search the Rijksmuseum and resolve artwork details.
-    Returns a shuffled list of artwork dicts ready for processing.
-    """
-    all_artworks = []
-    seen_ids = set()
-    for query in queries:
-        logger.info(f"Searching Rijksmuseum: '{query}'...")
-        object_uris = search_rijksmuseum(query, types)
-        # Only try a limited number per query to keep things fast
-        random.shuffle(object_uris)
-        resolved = 0
-        for uri in object_uris[:per_query]:
-            obj_id = uri.split("/")[-1]
-            if obj_id in seen_ids:
-                continue
-            seen_ids.add(obj_id)
-            artwork = resolve_rijks_object(uri)
-            if artwork and artwork.get("image_url"):
-                all_artworks.append(artwork)
-                resolved += 1
-            time.sleep(0.3)  # Be respectful of rate limits
-        logger.info(f"  -> {resolved} resolved from '{query}'")
-
-    random.shuffle(all_artworks)
-    logger.info(f"Total unique Rijksmuseum artworks gathered: {len(all_artworks)}")
-    return all_artworks
-
-
 def gather_wikimedia_artworks(
     queries: list[str] = None,
     categories: list[str] = None,
@@ -965,7 +933,6 @@ _POOL_SOURCES = {
     "met_museum": ("met", True),
     "art_institute_chicago": ("aic", True),
     "cleveland_museum": ("cma", True),
-    "rijksmuseum": ("rijks", True),
     "wikimedia_commons": ("wikimedia", False),
     "local": ("local", False),
 }
@@ -1063,8 +1030,8 @@ def run_batch(
     # Split budget across enabled sources (Met gets a bigger share because
     # it has more lossy filtering — many IDs turn out to be prints/drawings).
     enabled_count = sum(1 for key in ("met_museum", "art_institute_chicago",
-                                       "cleveland_museum", "rijksmuseum",
-                                       "wikimedia_commons", "local")
+                                       "cleveland_museum", "wikimedia_commons",
+                                       "local")
                         if sources.get(key, {}).get("enabled", key == "met_museum"))
     per_source_budget = max(80, candidate_budget // max(1, enabled_count))
     logger.info(f"Candidate budget: {candidate_budget} total, ~{per_source_budget}/source "
@@ -1108,17 +1075,6 @@ def run_batch(
         per_q = min(100, max(20, per_source_budget // max(1, len(cma_queries))))
         cma_artworks = gather_cma_artworks(cma_queries, per_q)
         artwork_pool.extend({"_source": "cma", "_artwork": art} for art in cma_artworks)
-
-    # Rijksmuseum
-    rijks_config = sources.get("rijksmuseum", {})
-    if rijks_config.get("enabled", True):
-        rijks_queries = rijks_config.get("queries", [
-            "Vermeer", "Rembrandt", "landscape", "portrait",
-        ])
-        rijks_types = rijks_config.get("types", ["painting"])
-        per_q = max(10, per_source_budget // max(1, len(rijks_queries) * 2))
-        rijks_artworks = gather_rijks_artworks(rijks_queries, rijks_types, per_q)
-        artwork_pool.extend({"_source": "rijks", "_artwork": art} for art in rijks_artworks)
 
     # Wikimedia Commons
     wiki_config = sources.get("wikimedia_commons", {})

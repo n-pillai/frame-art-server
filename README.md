@@ -323,7 +323,7 @@ frame-art-server/
 
 ## Known Limitations
 
-**Samsung Frame TV mat/border:** The TV defaults to showing a mat border on every image and there is no global "no mat" setting in the TV's own menu. `tv_no_mat.py` (Quick Start step 4) clears them all over the network instead: it discovers what mat options your TV model actually offers, verifies `"none"` is among them before touching anything, and writes an undo file for every applied run. It needs the TV awake/in Art Mode and a one-time pairing prompt; if your model doesn't offer `"none"` or the art channel is unreachable, it stops and tells you rather than guessing. `probe_matte.py` remains as the single-artwork diagnostic. Details: `docs/solutions/integration-issues/frame-tv-art-channel-pairing-and-matte-api-2026-08-07.md`.
+**Samsung Frame TV mat/border:** The TV defaults to showing a mat border on every image and there is no global "no mat" setting in the TV's own menu. `tv_no_mat.py` (Quick Start step 3) clears them all over the network instead: it discovers what mat options your TV model actually offers, verifies `"none"` is among them before touching anything, and writes an undo file for every applied run. It needs the TV awake/in Art Mode and a one-time pairing prompt; if your model doesn't offer `"none"` or the art channel is unreachable, it stops and tells you rather than guessing. `probe_matte.py` remains as the single-artwork diagnostic. Details: `docs/solutions/integration-issues/frame-tv-art-channel-pairing-and-matte-api-2026-08-07.md`.
 
 **Wikimedia museum attribution:** When art comes through Wikimedia Commons, the museum name is inferred from the category or credit metadata. Some images may show no museum if the source metadata is incomplete.
 
@@ -340,7 +340,7 @@ and planned in
    `--list-themes` / `--artist` (see [Themes](#themes)), with a five-theme
    starter catalog tuned against the live museum APIs.
 2. ~~**Post-upload no-mat pass**~~ — **built 2026-08-08**: `tv_no_mat.py` (Quick Start
-   step 4), verified end-to-end against a real TV.
+   step 3), verified end-to-end against a real TV.
 3. ~~**Bulk artwork deletion**~~ — **built 2026-08-08**: `tv_delete.py` (Quick Start
    step 4). Deletion is irreversible, so it ships with a typed-count confirmation gate and a
    deletion manifest (a receipt, not an undo). Verified against a real TV, including the
