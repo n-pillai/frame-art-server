@@ -76,7 +76,6 @@ art_sources:
       - "Waterhouse"
       - "Edward Hopper"
       - "Isaac Levitan"
-    public_domain_only: true
 
   art_institute_chicago:
     enabled: true

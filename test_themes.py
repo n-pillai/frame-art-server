@@ -44,7 +44,7 @@ BASE_SOURCES = {
     "max_per_artist": 4,
     "featured_artists": [{"name": "Raja Ravi Varma", "min_count": 3}],
     "met_museum": {"enabled": True, "queries": ["landscape painting"],
-                   "public_domain_only": True},
+                   "other_setting": "kept"},
     "art_institute_chicago": {"enabled": True, "queries": ["Claude Monet"]},
     "cleveland_museum": {"enabled": True, "queries": ["Monet"]},
     "wikimedia_commons": {"enabled": True,
@@ -95,7 +95,7 @@ def main():
     check("non-themeable sources untouched",
           resolved["local"] == BASE_SOURCES["local"])
     check("other per-source keys survive the swap",
-          resolved["met_museum"]["public_domain_only"] is True)
+          resolved["met_museum"]["other_setting"] == "kept")
     check("input sources dict not mutated",
           BASE_SOURCES["met_museum"]["queries"] == ["landscape painting"]
           and BASE_SOURCES["art_institute_chicago"]["enabled"] is True
